@@ -1,0 +1,9 @@
+[build]
+public_url = "./"
+
+[watch]
+# Without this, Trunk sees its own build output change and rebuilds forever.
+watch = ["src", "assets", "index.html", "style.css"]
+
+[serve]
+port = 5176
