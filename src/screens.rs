@@ -1,4 +1,6 @@
-use leptos::{ev::SubmitEvent, prelude::*};
+use std::time::Duration;
+
+use leptos::{ev::SubmitEvent, leptos_dom::helpers::TimeoutHandle, prelude::*};
 
 use crate::wallet::{Wallet, parse_php, parse_quantity, php};
 
@@ -33,6 +35,7 @@ struct State {
     screen: RwSignal<Screen>,
     wallet: RwSignal<Wallet>,
     notice: RwSignal<Option<&'static str>>,
+    notice_timer: RwSignal<Option<TimeoutHandle>>,
     /// Trees, points and centavos last shown on the menu, so changes can count up from there.
     shown: RwSignal<[u32; 3]>,
     /// The Figma prototype pushes back to the menu after a flow, and dissolves everywhere else.
@@ -44,6 +47,17 @@ impl State {
         self.notice.set(None);
         self.pushed.set(false);
         self.screen.set(screen);
+    }
+
+    /// Shows a short message that clears itself, so it never sits on top of a button for long.
+    fn notify(self, text: &'static str) {
+        if let Some(timer) = self.notice_timer.get_untracked() {
+            timer.clear();
+        }
+        self.notice.set(Some(text));
+        let clear = move || self.notice.set(None);
+        self.notice_timer
+            .set(set_timeout_with_handle(clear, Duration::from_secs(3)).ok());
     }
 
     fn finish(self) {
@@ -100,6 +114,7 @@ pub fn App() -> impl IntoView {
         screen: RwSignal::new(Screen::SignIn),
         wallet: RwSignal::new(Wallet::sample()),
         notice: RwSignal::new(None),
+        notice_timer: RwSignal::new(None),
         shown: RwSignal::new([0; 3]),
         pushed: RwSignal::new(false),
     };
@@ -146,7 +161,7 @@ fn Nav(#[prop(optional)] active: &'static str) -> impl IntoView {
     let item = move |name: &'static str, icon: &'static str, target: Option<Screen>| {
         let click = move |_| match target {
             Some(screen) => app.go(screen),
-            None => app.notice.set(Some("This screen isn't in the design yet.")),
+            None => app.notify("This screen isn't in the design yet."),
         };
         view! {
             <button on:click=click aria-current=(name == active).then_some("page")>
@@ -283,16 +298,22 @@ fn Menu() -> impl IntoView {
         .with_untracked(|w| [w.trees, w.points, w.centavos]);
     app.shown.set(now);
     let [trees, points, centavos] = [0, 1, 2].map(|i| count_up(before[i], now[i]));
+    let reset = move |_| {
+        app.wallet.set(Wallet::sample());
+        app.go(Screen::Menu);
+        app.notify("Demo reset.");
+    };
     view! {
         <section class="screen glow-bottom menu" class:push=app.pushed.get_untracked()>
             <StatusBar light=true />
             <button
                 class="bell"
                 aria-label="Notifications"
-                on:click=move |_| app.notice.set(Some("No notifications in this demo."))
+                on:click=move |_| app.notify("No notifications in this demo.")
             >
                 <img src="assets/notifications.svg" alt="" />
             </button>
+            <button class="reset" on:click=reset>"Reset demo"</button>
             <img class="tree" src="assets/tree.png" alt="" />
             <h1>"TREES PLANTED:" <br /> {trees}</h1>
             <dl>
@@ -528,8 +549,8 @@ fn Barcode(#[prop(optional)] earn: bool, done: Callback<()>) -> impl IntoView {
             <StatusBar light=true />
             <h1 class="title shadow">{title}</h1>
             <p class="shadow">"PRESENT THIS TO THE CASHIER!"</p>
-            <div class="bars"><img src="assets/barcode.png" alt="Sample barcode 978123456789" /></div>
-            <Receipt />
+            <div class="ticket"><div class="bars"><img src="assets/barcode.png" alt="Sample barcode 978123456789" /></div>
+            <Receipt /></div>
             <button class="primary" on:click=move |_| done.run(())>"DONE"</button>
         </section>
     }
@@ -567,7 +588,7 @@ fn TreePlanted() -> impl IntoView {
         <section class="screen green big-tree planted">
             <StatusBar light=true />
             <h1 class="title shadow">"THANK YOU" <br /> "FOR PLANTING!"</h1>
-            <Receipt />
+            <div class="ticket"><Receipt /></div>
             <button class="primary" on:click=move |_| app.finish()>"RETURN"</button>
         </section>
     }

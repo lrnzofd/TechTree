@@ -3,6 +3,8 @@
 > **Front-end demo only. There is no backend.**
 > No server, database, login, payments or real barcode scanning. Points, trees and discounts are sample numbers held in memory, and they reset when you refresh the page. Nothing you type is saved or sent, but please don't enter a real password.
 
+**Try it live:** https://lrnzofd.github.io/TechTree/
+
 <p align="center">
   <img src="docs/demo.gif" width="270" alt="Animated walkthrough: the tree grows on the opening screen, six batteries are dropped off for 30 points, two trees are planted, and a discount is redeemed" />
 </p>
@@ -19,7 +21,7 @@ Metro Manila has only two formal e-waste facilities, so recycling a few dead bat
 | FEED (Fostering Education & Environment for Development) | Tree planting |
 | Envirocycle | Certified processing of the collected e-waste |
 
-This repo recreates the mobile app's Figma design as a clickable app, written in Rust with [Leptos](https://leptos.dev) and compiled to WebAssembly. It runs in any modern browser, on a phone or a computer.
+This repo recreates the mobile app's Figma design as a clickable app, written in Rust with [Leptos](https://leptos.dev) and compiled to WebAssembly. It runs in any modern browser, on a phone or a computer. The layout and palette follow the Figma file, with added depth: raised buttons and cards, a hillside behind the tree, a paper ticket for the barcode, and darker label text that is easier to read.
 
 ![Sign in, main menu, earn points and history screens](docs/screens.jpg)
 
@@ -62,7 +64,7 @@ cargo install --locked trunk
 trunk serve --open
 ```
 
-`cargo test` checks the points rules. `trunk build --release` makes a static site in `dist/`.
+`cargo test` checks the points rules. `trunk build --release` makes a static site in `dist/`. `sh scripts/deploy.sh` tests, builds and publishes the live site to the `gh-pages` branch.
 
 ## Try it
 
@@ -70,6 +72,7 @@ trunk serve --open
 2. **Dispose e-waste:** choose a battery type, enter `6`, and confirm through to the barcode. **DONE** stands in for the cashier's scan and adds 30 points.
 3. **Plant a tree:** enter `2`. It costs 20 points and earns a 3 PHP discount.
 4. **Redeem discount:** enter `1.50`, then check **History**.
+5. **Reset demo**, at the top right of the main menu, brings back the starting balances and sample history.
 
 ## What is simulated
 
@@ -91,7 +94,7 @@ trunk serve --open
 |---|---|
 | `src/screens.rs` | Every screen and how they connect |
 | `src/wallet.rs` | Points, trees and discount rules, with tests |
-| `style.css` | Sizes and colors from Figma, and the animations |
+| `style.css` | Layout and colors from Figma, plus the depth and animations |
 | `assets/` | Images and icons from Figma |
 
 7-Eleven, FEED and Envirocycle are named to explain the concept. This demo is not connected to them. Map images are from Google Maps.
