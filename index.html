@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#3e7b27" />
+    <meta name="description" content="Front-end demo of TechTree: recycle batteries, earn points, plant trees." />
+    <title>TechTree</title>
+    <link rel="icon" href="assets/tree.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;700;900&display=swap" />
+    <link rel="stylesheet" href="./style-3ecf17632b927c45.css" integrity="sha384-EnVYwfRMG0I/c6Ba5nb2Uwbkel+Zl1ZLrNOYMQOX+UoFaKIVboaEeaQQ2vp9l2aD"/>
+    
+    
+<script type="module">
+import init, * as bindings from './techtree-6229ed64f8e0acd0.js';
+
+window.wasmBindings = bindings;
+
+let wasm;
+try {
+
+    wasm = await init({ module_or_path: './techtree-f81cd06c670ed56b_bg.wasm' });
+} catch (error) {
+    dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
+    throw error;
+}
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <link rel="modulepreload" href="./techtree-6229ed64f8e0acd0.js" crossorigin="anonymous" integrity="sha384-OVcKp2V2lhC5NvmE1Xx0vucXFz0UDqKGtBme3iqH+uABYtpYn/CYo0g557H6g6zB"><link rel="preload" href="./techtree-f81cd06c670ed56b_bg.wasm" crossorigin="anonymous" integrity="sha384-9JQWyvLckhbf7KRGTqu0NfXORBWnvsSjkohEx9xlUdH1LVVeALHxWuxf6+sgMXJ2" as="fetch" type="application/wasm"></head>
+  <body></body>
+</html>
