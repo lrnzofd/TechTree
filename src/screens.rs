@@ -33,17 +33,55 @@ struct State {
     screen: RwSignal<Screen>,
     wallet: RwSignal<Wallet>,
     notice: RwSignal<Option<&'static str>>,
+    /// Trees, points and centavos last shown on the menu, so changes can count up from there.
+    shown: RwSignal<[u32; 3]>,
+    /// The Figma prototype pushes back to the menu after a flow, and dissolves everywhere else.
+    pushed: RwSignal<bool>,
 }
 
 impl State {
     fn go(self, screen: Screen) {
         self.notice.set(None);
+        self.pushed.set(false);
         self.screen.set(screen);
+    }
+
+    fn finish(self) {
+        self.go(Screen::Menu);
+        self.pushed.set(true);
     }
 }
 
 fn state() -> State {
     expect_context()
+}
+
+/// Counts from one balance to the next. Jumps straight there if motion is reduced.
+fn count_up(from: u32, to: u32) -> ReadSignal<u32> {
+    const MILLIS: f64 = 800.0;
+    fn tick(value: WriteSignal<u32>, from: f64, to: f64, start: f64) {
+        request_animation_frame(move || {
+            let t = ((js_sys::Date::now() - start) / MILLIS).clamp(0.0, 1.0);
+            let eased = 1.0 - (1.0 - t).powi(3);
+            // try_set hands the value back once the screen is gone, which ends the loop.
+            let gone = value.try_set((from + (to - from) * eased).round() as u32);
+            if t < 1.0 && gone.is_none() {
+                tick(value, from, to, start);
+            }
+        });
+    }
+
+    let reduced = window()
+        .match_media("(prefers-reduced-motion: reduce)")
+        .ok()
+        .flatten()
+        .is_some_and(|m| m.matches());
+    if from == to || reduced {
+        return signal(to).0;
+    }
+    let (value, set_value) = signal(from);
+    tick(set_value, from.into(), to.into(), js_sys::Date::now());
+    value
 }
 
 fn today() -> String {
@@ -62,6 +100,8 @@ pub fn App() -> impl IntoView {
         screen: RwSignal::new(Screen::SignIn),
         wallet: RwSignal::new(Wallet::sample()),
         notice: RwSignal::new(None),
+        shown: RwSignal::new([0; 3]),
+        pushed: RwSignal::new(false),
     };
     provide_context(app);
 
@@ -237,9 +277,14 @@ fn Loading() -> impl IntoView {
 #[component]
 fn Menu() -> impl IntoView {
     let app = state();
-    let wallet = app.wallet;
+    let before = app.shown.get_untracked();
+    let now = app
+        .wallet
+        .with_untracked(|w| [w.trees, w.points, w.centavos]);
+    app.shown.set(now);
+    let [trees, points, centavos] = [0, 1, 2].map(|i| count_up(before[i], now[i]));
     view! {
-        <section class="screen glow-bottom menu">
+        <section class="screen glow-bottom menu" class:push=app.pushed.get_untracked()>
             <StatusBar light=true />
             <button
                 class="bell"
@@ -249,10 +294,10 @@ fn Menu() -> impl IntoView {
                 <img src="assets/notifications.svg" alt="" />
             </button>
             <img class="tree" src="assets/tree.png" alt="" />
-            <h1>"TREES PLANTED:" <br /> {move || wallet.with(|w| w.trees)}</h1>
+            <h1>"TREES PLANTED:" <br /> {trees}</h1>
             <dl>
-                <div><dt>"Available Points:"</dt><dd>{move || wallet.with(|w| w.points)}</dd></div>
-                <div><dt>"Discount Earned:"</dt><dd>{move || wallet.with(|w| php(w.centavos))} " PHP"</dd></div>
+                <div><dt>"Available Points:"</dt><dd>{points}</dd></div>
+                <div><dt>"Discount Earned:"</dt><dd>{move || php(centavos.get())} " PHP"</dd></div>
             </dl>
             <button class="primary" on:click=move |_| app.go(Screen::Dispose)>"DISPOSE E-WASTE"</button>
             <button class="primary tall" on:click=move |_| app.go(Screen::Trees)>"PLANT A TREE!"</button>
@@ -350,7 +395,7 @@ fn Location(items: u32) -> impl IntoView {
         app.go(Screen::DropOff { items });
     };
     view! {
-        <section class="screen glow-top location">
+        <section class="screen glow-top location move-in">
             <StatusBar />
             <h1 class="title shadow">"Enter" <br /> "Your" <br /> "Location"</h1>
             <form on:submit=submit>
@@ -366,7 +411,7 @@ fn Location(items: u32) -> impl IntoView {
 fn DropOff(items: u32) -> impl IntoView {
     let app = state();
     view! {
-        <section class="screen glow-top drop-off">
+        <section class="screen glow-top drop-off move-in">
             <StatusBar />
             <h1 class="shadow">"Drop Off Location" <br /> "Near You"</h1>
             <img class="map" src="assets/map-dropoff.png" alt="Map of 7-Eleven drop-off branches in Metro Manila" />
@@ -465,7 +510,7 @@ fn Confirm(action: Action) -> impl IntoView {
             <StatusBar light=true />
             <h1 class="title shadow">"Do You" <br /> "Want to Continue?"</h1>
             <button class="primary" on:click=yes>"YES"</button>
-            <button class="primary" on:click=move |_| app.go(Screen::Menu)>"NO"</button>
+            <button class="primary" on:click=move |_| app.finish()>"NO"</button>
         </section>
     }
 }
@@ -483,7 +528,7 @@ fn Barcode(#[prop(optional)] earn: bool, done: Callback<()>) -> impl IntoView {
             <StatusBar light=true />
             <h1 class="title shadow">{title}</h1>
             <p class="shadow">"PRESENT THIS TO THE CASHIER!"</p>
-            <img class="bars" src="assets/barcode.png" alt="Sample barcode 978123456789" />
+            <div class="bars"><img src="assets/barcode.png" alt="Sample barcode 978123456789" /></div>
             <Receipt />
             <button class="primary" on:click=move |_| done.run(())>"DONE"</button>
         </section>
@@ -495,7 +540,7 @@ fn EarnPoints(items: u32) -> impl IntoView {
     let app = state();
     let done = Callback::new(move |()| {
         app.wallet.update(|w| w.dispose(items, today()));
-        app.go(Screen::Menu);
+        app.finish();
     });
     view! { <Barcode earn=true done /> }
 }
@@ -509,7 +554,7 @@ fn Discount(centavos: u32) -> impl IntoView {
             .try_update(|w| w.redeem(centavos, today()))
             .is_some_and(|r| r.is_ok())
         {
-            app.go(Screen::Menu);
+            app.finish();
         }
     });
     view! { <Barcode done /> }
@@ -523,7 +568,7 @@ fn TreePlanted() -> impl IntoView {
             <StatusBar light=true />
             <h1 class="title shadow">"THANK YOU" <br /> "FOR PLANTING!"</h1>
             <Receipt />
-            <button class="primary" on:click=move |_| app.go(Screen::Menu)>"RETURN"</button>
+            <button class="primary" on:click=move |_| app.finish()>"RETURN"</button>
         </section>
     }
 }

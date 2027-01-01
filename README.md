@@ -3,20 +3,48 @@
 > **Front-end demo only. There is no backend.**
 > No server, database, login, payments or real barcode scanning. Points, trees and discounts are sample numbers held in memory, and they reset when you refresh the page. Nothing you type is saved or sent, but please don't enter a real password.
 
-![Sign in, main menu, earn points and history screens](docs/screens.jpg)
+<p align="center">
+  <img src="docs/demo.gif" width="270" alt="Animated walkthrough: the tree grows on the opening screen, six batteries are dropped off for 30 points, two trees are planted, and a discount is redeemed" />
+</p>
 
-## About
+## Description
 
-TechTree turns recycling batteries and small electronics into an incentive system. Metro Manila has only two formal e-waste facilities, so the idea is to make recycling as easy as a routine errand instead of a special trip.
+TechTree is a mobile and web platform that turns recycling batteries and small electronics into an incentive system.
 
-1. **Sign up** and get a scannable barcode.
-2. **Drop off** e-waste at a partner point, such as a 7-Eleven branch in Metro Manila. Staff scan the barcode to log it, and you earn points.
-3. **Plant a tree.** Points become a tree-planting contribution through FEED (Fostering Education & Environment for Development).
-4. **Get a discount.** Once the planting is verified, you get a discount to redeem at 7-Eleven.
+Metro Manila has only two formal e-waste facilities, so recycling a few dead batteries usually means a special trip. TechTree moves the drop-off to places people already visit, such as 7-Eleven branches, and gives them a reason to do it: points that help plant trees and come back as a store discount. The goal is to make small e-waste recycling as easy as a routine errand.
 
-In the concept, Envirocycle handles the certified processing of the collected e-waste.
+| Partner in the concept | Role |
+|---|---|
+| 7-Eleven | Drop-off points, barcode scanning and discount rewards |
+| FEED (Fostering Education & Environment for Development) | Tree planting |
+| Envirocycle | Certified processing of the collected e-waste |
 
 This repo recreates the mobile app's Figma design as a clickable app, written in Rust with [Leptos](https://leptos.dev) and compiled to WebAssembly. It runs in any modern browser, on a phone or a computer.
+
+![Sign in, main menu, earn points and history screens](docs/screens.jpg)
+
+## Main functionality
+
+- **Dispose e-waste.** Choose the type of battery and the quantity, enter your location, and see nearby drop-off branches.
+- **Earn points by barcode.** Show the barcode to the cashier. Once it is scanned, points are added to your balance.
+- **Plant a tree.** Spend points on a tree-planting contribution. The app stops you if you don't have enough.
+- **Redeem a discount.** Each planted tree earns a discount. Choose how much to use and get a barcode for the store.
+- **Track your impact.** The main menu shows trees planted, available points and discount earned.
+- **Transaction history.** Every drop-off, planting and redemption is listed with its date, newest first.
+
+In this demo the scan, the planting and the accounts are [simulated](#what-is-simulated).
+
+## Animations
+
+The main idea is that **the tree grows from its roots**: on the opening screen, and again each time you plant one. The rest is small and shows what just happened.
+
+- Balances count up or down to their new value.
+- A scanner line sweeps the barcode.
+- The battery charges up, and the battery types drop open.
+- Screens dissolve, move in or push back, as set in the Figma prototype.
+- Buttons press in, and error messages nudge.
+
+Nothing loops forever, and all of it switches off for anyone who has asked their device for less motion.
 
 ## Run it
 
@@ -63,7 +91,7 @@ trunk serve --open
 |---|---|
 | `src/screens.rs` | Every screen and how they connect |
 | `src/wallet.rs` | Points, trees and discount rules, with tests |
-| `style.css` | Sizes and colors from Figma |
+| `style.css` | Sizes and colors from Figma, and the animations |
 | `assets/` | Images and icons from Figma |
 
 7-Eleven, FEED and Envirocycle are named to explain the concept. This demo is not connected to them. Map images are from Google Maps.

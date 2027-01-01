@@ -4,6 +4,10 @@
   --light: #a7d477;
   --sun: #fbbc05;
   --drop: 0 4px 4px rgb(0 0 0 / 25%);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --quick: 0.2s;
+  --move: 0.3s;
+  --grow-time: 1.6s;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -40,9 +44,8 @@ img { display: block; }
   align-items: center;
   text-align: center;
   background: #fff;
-  animation: dissolve 0.3s ease-out;
+  animation: dissolve var(--move) var(--ease);
 }
-@keyframes dissolve { from { opacity: 0; } }
 
 .screen form { width: 100%; display: flex; flex-direction: column; align-items: center; }
 .screen > :not(nav), .screen form > * { flex-shrink: 0; }
@@ -99,9 +102,9 @@ hr { width: 355px; max-width: 90%; border: 0; border-top: 1px solid var(--dark);
   box-shadow: var(--drop);
   font-size: 24px;
   font-weight: 700;
-  transition: transform 0.15s;
+  transition: transform var(--quick) var(--ease);
 }
-.primary:active { transform: translateY(2px); }
+.primary:active { transform: scale(0.97); }
 
 .box {
   width: 353px;
@@ -261,11 +264,52 @@ nav span { margin-top: 6px; }
 .barcode .title { max-width: 400px; margin-top: 62px; }
 .barcode.earn .title { margin-top: 104px; }
 .barcode p { max-width: 400px; margin: 7px 0 11px; font-size: min(32px, 7.4vw); line-height: 40px; font-weight: 700; }
-.barcode .bars { width: 327px; max-width: 94%; margin-bottom: 12px; }
+.barcode .bars { position: relative; width: 327px; max-width: 94%; margin-bottom: 12px; }
+.bars img { width: 100%; }
 .barcode .primary { width: 250px; height: 57px; margin: 50px 0 40px; }
 .barcode.earn .primary { margin-top: 71px; }
 
+/* ---------- Motion ----------
+   One big idea: the tree grows from its roots, on the splash and when one is planted.
+   Everything else is small and answers something the person did. Nothing loops forever. */
+@property --grown {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 130%;
+}
+.loading .logo, .planted::before {
+  mask-image: radial-gradient(circle at 50% 100%, #000 calc(var(--grown) - 25%), transparent var(--grown));
+  animation: grow var(--grow-time) cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.press::before { animation: breathe 1.6s ease-in-out 3; }
+.planted::after { animation: dissolve var(--grow-time) ease-out; }
+
+/* Screen changes, as set in the Figma prototype */
+.move-in { animation-name: move-in; }
+.push { animation-name: push; }
+
+/* Small answers to a tap */
+.types button:not(:first-child) { animation: drop-down var(--quick) var(--ease) backwards; }
+.types button:nth-child(3) { animation-delay: 40ms; }
+.types button:nth-child(4) { animation-delay: 80ms; }
+.dispose .heading img { animation: charge 0.8s var(--ease); }
+.bars::after { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: #e5322d; box-shadow: 0 0 8px #e5322d; opacity: 0; animation: scan 1.4s ease-in-out 2; }
+.error:not(:empty) { animation: nudge var(--move) ease-out; }
+.notice:not(:empty) { animation: rise var(--move) var(--ease); }
+nav [aria-current]::after { animation: underline var(--move) var(--ease); }
+
+@keyframes grow { from { --grown: 0%; } }
+@keyframes breathe { 50% { opacity: 0.45; } }
+@keyframes dissolve { from { opacity: 0; } }
+@keyframes move-in { from { opacity: 0; transform: translateX(48px); } }
+@keyframes push { from { opacity: 0; transform: translateX(-48px); } }
+@keyframes drop-down { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes charge { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@keyframes scan { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 1; transform: translateY(160px); } }
+@keyframes nudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes underline { from { transform: scaleX(0); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .screen { animation: none; }
-  .primary { transition: none; }
+  *, ::before, ::after { animation: none !important; transition: none !important; }
 }
